@@ -155,3 +155,259 @@ export async function getDatabaseInfo() {
     },
   };
 }
+
+/**
+ * Runs an operation inside a notes store transaction.
+ *
+ * The executor receives the store and a `setResult` callback. The operation
+ * resolves with the last value passed to `setResult` after the transaction
+ * commits, so writes are only reported once they are durable.
+ *
+ * @param {IDBTransactionMode} mode
+ * @param {(store: IDBObjectStore, setResult: (value: unknown) => void) => void} executor
+ * @returns {Promise<unknown>}
+ */
+function runTransaction(mode, executor) {
+  return initDatabase().then(
+    (db) =>
+      new Promise((resolve, reject) => {
+        const transaction = db.transaction(NOTES_STORE, mode);
+        const store = transaction.objectStore(NOTES_STORE);
+        let result;
+        let settled = false;
+
+        const fail = (error) => {
+          if (settled) return;
+          settled = true;
+          reject(error);
+        };
+
+        transaction.oncomplete = () => {
+          if (settled) return;
+          settled = true;
+          resolve(result);
+        };
+
+        transaction.onerror = () => {
+          fail(
+            transaction.error || new Error("The notes transaction failed.")
+          );
+        };
+
+        transaction.onabort = () => {
+          fail(
+            transaction.error || new Error("The notes transaction was aborted.")
+          );
+        };
+
+        try {
+          executor(store, (value) => {
+            result = value;
+          });
+        } catch (error) {
+          try {
+            transaction.abort();
+          } catch {
+            // The transaction may have already finished.
+          }
+          fail(error);
+        }
+      })
+  );
+}
+
+/**
+ * Formats a date as DD/MM/YYYY - HH:MM using local time.
+ *
+ * @param {Date} [date]
+ * @returns {string}
+ */
+export function formatNoteDate(date = new Date()) {
+  const pad = (value) => String(value).padStart(2, "0");
+
+  return [
+    `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`,
+    `${pad(date.getHours())}:${pad(date.getMinutes())}`,
+  ].join(" - ");
+}
+
+/**
+ * Generates a UUID for a new note, with a fallback for browsers that do not
+ * expose `crypto.randomUUID`.
+ *
+ * @returns {string}
+ */
+function generateNoteId() {
+  if (globalThis.crypto?.randomUUID) {
+    return globalThis.crypto.randomUUID();
+  }
+
+  const bytes = new Uint8Array(16);
+  globalThis.crypto.getRandomValues(bytes);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+
+  const hex = Array.from(bytes, (byte) =>
+    byte.toString(16).padStart(2, "0")
+  ).join("");
+
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    hex.slice(12, 16),
+    hex.slice(16, 20),
+    hex.slice(20),
+  ].join("-");
+}
+
+/**
+ * Creates a note with the automatic initial content:
+ * "\nDD/MM/YYYY - HH:MM\n\n".
+ *
+ * @returns {Promise<object>} The created note.
+ */
+export function createNote() {
+  const now = Date.now();
+  const note = {
+    id: generateNoteId(),
+    content: `\n${formatNoteDate(new Date(now))}\n\n`,
+    createdAt: now,
+    updatedAt: now,
+    pinned: false,
+    deleted: false,
+    deletedAt: null,
+  };
+
+  return runTransaction("readwrite", (store, setResult) => {
+    store.add(note);
+    setResult(note);
+  });
+}
+
+/**
+ * Returns a note by id, or null when it does not exist.
+ * Soft-deleted notes are still returned by this method.
+ *
+ * @param {string} id
+ * @returns {Promise<object | null>}
+ */
+export function getNote(id) {
+  return runTransaction("readonly", (store, setResult) => {
+    const request = store.get(id);
+    request.onsuccess = () => {
+      setResult(request.result ?? null);
+    };
+  });
+}
+
+/**
+ * Returns notes, excluding soft-deleted ones by default.
+ *
+ * @param {{includeDeleted?: boolean}} [options]
+ * @returns {Promise<object[]>}
+ */
+export function getNotes({ includeDeleted = false } = {}) {
+  return runTransaction("readonly", (store, setResult) => {
+    const request = store.getAll();
+    request.onsuccess = () => {
+      const notes = request.result || [];
+      setResult(
+        includeDeleted ? notes : notes.filter((note) => !note.deleted)
+      );
+    };
+  });
+}
+
+/**
+ * Updates a note's content and refreshes `updatedAt`.
+ * Returns null when the note does not exist.
+ *
+ * @param {string} id
+ * @param {{content: string}} changes
+ * @returns {Promise<object | null>}
+ */
+export function updateNote(id, changes) {
+  if (!changes || typeof changes.content !== "string") {
+    return Promise.reject(
+      new TypeError("updateNote requires a string content value.")
+    );
+  }
+
+  return runTransaction("readwrite", (store, setResult) => {
+    const request = store.get(id);
+    request.onsuccess = () => {
+      const note = request.result;
+
+      if (!note) {
+        setResult(null);
+        return;
+      }
+
+      const updated = {
+        ...note,
+        content: changes.content,
+        updatedAt: Date.now(),
+      };
+
+      store.put(updated);
+      setResult(updated);
+    };
+  });
+}
+
+/**
+ * Pins or unpins a note without changing `updatedAt`.
+ * Returns null when the note does not exist.
+ *
+ * @param {string} id
+ * @param {boolean} pinned
+ * @returns {Promise<object | null>}
+ */
+export function setPinned(id, pinned) {
+  return runTransaction("readwrite", (store, setResult) => {
+    const request = store.get(id);
+    request.onsuccess = () => {
+      const note = request.result;
+
+      if (!note) {
+        setResult(null);
+        return;
+      }
+
+      const updated = { ...note, pinned: Boolean(pinned) };
+      store.put(updated);
+      setResult(updated);
+    };
+  });
+}
+
+/**
+ * Soft-deletes a note by setting `deleted` and `deletedAt`.
+ * `updatedAt` is intentionally left unchanged.
+ * Returns null when the note does not exist.
+ *
+ * @param {string} id
+ * @returns {Promise<object | null>}
+ */
+export function deleteNote(id) {
+  return runTransaction("readwrite", (store, setResult) => {
+    const request = store.get(id);
+    request.onsuccess = () => {
+      const note = request.result;
+
+      if (!note) {
+        setResult(null);
+        return;
+      }
+
+      const deleted = {
+        ...note,
+        deleted: true,
+        deletedAt: Date.now(),
+      };
+
+      store.put(deleted);
+      setResult(deleted);
+    };
+  });
+}
