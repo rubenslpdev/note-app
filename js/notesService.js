@@ -1,0 +1,156 @@
+/**
+ * Business logic for notes.
+ *
+ * This module owns the note rules (initial content, timestamps, pinning and
+ * soft deletion) and depends only on the operations exposed by
+ * notesRepository.js. It never touches IndexedDB directly, so the storage
+ * implementation can be replaced without changing this layer.
+ */
+
+import {
+  addNoteRecord,
+  getNoteRecord,
+  getNoteRecords,
+  updateNoteRecord,
+} from "./notesRepository.js";
+
+/**
+ * Formats a date as DD/MM/YYYY - HH:MM using local time.
+ *
+ * @param {Date} [date]
+ * @returns {string}
+ */
+export function formatNoteDate(date = new Date()) {
+  const pad = (value) => String(value).padStart(2, "0");
+
+  return [
+    `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`,
+    `${pad(date.getHours())}:${pad(date.getMinutes())}`,
+  ].join(" - ");
+}
+
+/**
+ * Generates a UUID for a new note, with a fallback for browsers that do not
+ * expose `crypto.randomUUID`.
+ *
+ * @returns {string}
+ */
+function generateNoteId() {
+  if (globalThis.crypto?.randomUUID) {
+    return globalThis.crypto.randomUUID();
+  }
+
+  const bytes = new Uint8Array(16);
+  globalThis.crypto.getRandomValues(bytes);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+
+  const hex = Array.from(bytes, (byte) =>
+    byte.toString(16).padStart(2, "0")
+  ).join("");
+
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    hex.slice(12, 16),
+    hex.slice(16, 20),
+    hex.slice(20),
+  ].join("-");
+}
+
+/**
+ * Creates a note with the automatic initial content:
+ * "\nDD/MM/YYYY - HH:MM\n\n".
+ *
+ * @returns {Promise<object>} The created note.
+ */
+export function createNote() {
+  const now = Date.now();
+  const note = {
+    id: generateNoteId(),
+    content: `\n${formatNoteDate(new Date(now))}\n\n`,
+    createdAt: now,
+    updatedAt: now,
+    pinned: false,
+    deleted: false,
+    deletedAt: null,
+  };
+
+  return addNoteRecord(note);
+}
+
+/**
+ * Returns a note by id, or null when it does not exist.
+ * Soft-deleted notes are still returned by this method.
+ *
+ * @param {string} id
+ * @returns {Promise<object | null>}
+ */
+export function getNote(id) {
+  return getNoteRecord(id);
+}
+
+/**
+ * Returns notes, excluding soft-deleted ones by default.
+ *
+ * @param {{includeDeleted?: boolean}} [options]
+ * @returns {Promise<object[]>}
+ */
+export function getNotes({ includeDeleted = false } = {}) {
+  return getNoteRecords().then((notes) =>
+    includeDeleted ? notes : notes.filter((note) => !note.deleted)
+  );
+}
+
+/**
+ * Updates a note's content and refreshes `updatedAt`.
+ * Returns null when the note does not exist.
+ *
+ * @param {string} id
+ * @param {{content: string}} changes
+ * @returns {Promise<object | null>}
+ */
+export function updateNote(id, changes) {
+  if (!changes || typeof changes.content !== "string") {
+    return Promise.reject(
+      new TypeError("updateNote requires a string content value.")
+    );
+  }
+
+  return updateNoteRecord(id, (note) => ({
+    ...note,
+    content: changes.content,
+    updatedAt: Date.now(),
+  }));
+}
+
+/**
+ * Pins or unpins a note without changing `updatedAt`.
+ * Returns null when the note does not exist.
+ *
+ * @param {string} id
+ * @param {boolean} pinned
+ * @returns {Promise<object | null>}
+ */
+export function setPinned(id, pinned) {
+  return updateNoteRecord(id, (note) => ({
+    ...note,
+    pinned: Boolean(pinned),
+  }));
+}
+
+/**
+ * Soft-deletes a note by setting `deleted` and `deletedAt`.
+ * `updatedAt` is intentionally left unchanged.
+ * Returns null when the note does not exist.
+ *
+ * @param {string} id
+ * @returns {Promise<object | null>}
+ */
+export function deleteNote(id) {
+  return updateNoteRecord(id, (note) => ({
+    ...note,
+    deleted: true,
+    deletedAt: Date.now(),
+  }));
+}
