@@ -1,10 +1,12 @@
-const CACHE_NAME = "note-app-v2";
+const CACHE_NAME = "note-app-v3";
 
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.json",
   "./css/style.css",
+  "./js/app.js",
+  "./js/notesRepository.js",
   "./assets/fonts/bodoni-moda-italic.woff2",
   "./assets/fonts/dm-mono-regular.woff2",
   "./assets/fonts/inter-regular.woff2",
