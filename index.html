@@ -2,9 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <title>A Simple Note App</title>
   <meta name="description" content="A minimalist offline note-taking app.">
+  <meta name="color-scheme" content="light">
   <meta name="theme-color" content="#F6F3ED">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -23,6 +24,15 @@
   </noscript>
 
   <script>
+    // Keep the Android status bar color in sync with the app background.
+    (function () {
+      var themeColorMeta = document.querySelector('meta[name="theme-color"]');
+      var background = getComputedStyle(document.documentElement)
+        .getPropertyValue("--color-background")
+        .trim();
+      if (themeColorMeta && background) themeColorMeta.content = background;
+    })();
+
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", function () {
         navigator.serviceWorker.register("sw.js").catch(function (error) {
