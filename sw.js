@@ -1,11 +1,22 @@
-const CACHE_NAME = "note-app-v1";
+const CACHE_NAME = "note-app-v2";
 
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.json",
   "./css/style.css",
+  "./assets/fonts/bodoni-moda-italic.woff2",
+  "./assets/fonts/dm-mono-regular.woff2",
+  "./assets/fonts/inter-regular.woff2",
   "./assets/icons/icon_monochrome.png",
+  "./assets/icons/back.svg",
+  "./assets/icons/delete.svg",
+  "./assets/icons/edit.svg",
+  "./assets/icons/pin.svg",
+  "./assets/icons/save.svg",
+  "./assets/icons/search.svg",
+  "./assets/icons/share.svg",
+  "./assets/icons/unpin.svg",
   "./assets/imgs/empty_space-hero.svg",
   "./assets/imgs/new_entry-icon.svg",
 ];

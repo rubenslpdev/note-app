@@ -17,7 +17,22 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <main id="app"></main>
+  <div id="app">
+    <header class="app-header">
+      <p class="app-header__title">A Simple Note App</p>
+    </header>
+
+    <main class="app-main" id="screen">
+      <!-- Screens are rendered here by the application layer. -->
+    </main>
+
+    <footer class="app-footer">
+      <button class="action-bar action-bar--primary" type="button" data-action="new-note">
+        <span class="action-bar__label">New note</span>
+        <img class="action-bar__icon" src="assets/imgs/new_entry-icon.svg" alt="" width="23" height="36">
+      </button>
+    </footer>
+  </div>
 
   <noscript>
     <p class="noscript">This app requires JavaScript to work.</p>
