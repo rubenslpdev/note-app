@@ -439,9 +439,11 @@ button {
 }
 
 /* The artwork carries a transparent margin around the illustration, so it is
-   scaled slightly beyond the content width to match the design's proportions. */
+   scaled slightly beyond the content width to match the design's proportions.
+   `max-width: none` opts out of the global image rule that would cap it. */
 .empty-state__hero {
   width: 103.4%;
+  max-width: none;
   height: auto;
   margin-left: -0.25%;
 }
