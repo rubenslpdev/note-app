@@ -1,6 +1,6 @@
 import { initDatabase } from "./notesRepository.js";
 import { getNotes } from "./notesService.js";
-import { renderEmptyState } from "./ui.js";
+import { renderEmptyState, renderNotesList } from "./ui.js";
 
 const screenRoot = document.getElementById("screen");
 
@@ -25,7 +25,9 @@ async function start() {
     if (notes.length === 0) {
       showScreen(renderEmptyState());
     } else {
-      showScreen(renderEmptyState()); // Will be updated in step 3.2
+      // Newest first. Pinned notes are moved to the top in step 3.3.
+      notes.sort((a, b) => b.updatedAt - a.updatedAt);
+      showScreen(renderNotesList(notes));
     }
   } catch (error) {
     console.error("Unable to load the notes:", error);

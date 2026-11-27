@@ -15,6 +15,11 @@ import {
 } from "./notesRepository.js";
 
 /**
+ * Matches the automatic date header stored at the top of every note.
+ */
+const NOTE_DATE_HEADER = /^\d{2}\/\d{2}\/\d{4} - \d{2}:\d{2}$/;
+
+/**
  * Formats a date as DD/MM/YYYY - HH:MM using local time.
  *
  * @param {Date} [date]
@@ -27,6 +32,38 @@ export function formatNoteDate(date = new Date()) {
     `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`,
     `${pad(date.getHours())}:${pad(date.getMinutes())}`,
   ].join(" - ");
+}
+
+/**
+ * Extracts the title and a plain-text preview from a note's content.
+ *
+ * Content starts with the automatic date header (`\nDD/MM/YYYY - HH:MM\n\n`),
+ * followed by the title line and the body. Blank lines are ignored and the
+ * preview collapses every whitespace run into a single space so it can be
+ * clamped to two lines by the list view.
+ *
+ * @param {string} content
+ * @returns {{title: string, preview: string}}
+ */
+export function parseNoteContent(content) {
+  const lines = String(content ?? "").split("\n");
+  let index = 0;
+
+  // Skip leading blank lines and the automatic date header.
+  while (index < lines.length && lines[index].trim() === "") index++;
+  if (index < lines.length && NOTE_DATE_HEADER.test(lines[index].trim())) {
+    index++;
+    while (index < lines.length && lines[index].trim() === "") index++;
+  }
+
+  const title = index < lines.length ? lines[index].trim() : "";
+  const preview = lines
+    .slice(index + 1)
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  return { title, preview };
 }
 
 /**
