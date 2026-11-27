@@ -15,7 +15,7 @@
   "categories": ["productivity", "utilities"],
   "icons": [
     {
-      "src": "assets/icons/icon_monochrome.png",
+      "src": "assets/icons/Android_icon.png",
       "sizes": "1024x1024",
       "type": "image/png",
       "purpose": "any"

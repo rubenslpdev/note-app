@@ -128,14 +128,33 @@ export function getNote(id) {
 }
 
 /**
- * Returns notes, excluding soft-deleted ones by default.
+ * Sorts notes for display: pinned notes first, then most recently modified
+ * first. Returns a new array and leaves the input untouched.
+ *
+ * @param {object[]} notes
+ * @returns {object[]}
+ */
+export function sortNotes(notes) {
+  return [...notes].sort((a, b) => {
+    const pinnedA = Boolean(a.pinned);
+    const pinnedB = Boolean(b.pinned);
+
+    if (pinnedA !== pinnedB) return pinnedA ? -1 : 1;
+
+    return (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0);
+  });
+}
+
+/**
+ * Returns notes in display order (pinned first, then most recently modified),
+ * excluding soft-deleted ones by default.
  *
  * @param {{includeDeleted?: boolean}} [options]
  * @returns {Promise<object[]>}
  */
 export function getNotes({ includeDeleted = false } = {}) {
   return getNoteRecords().then((notes) =>
-    includeDeleted ? notes : notes.filter((note) => !note.deleted)
+    sortNotes(includeDeleted ? notes : notes.filter((note) => !note.deleted))
   );
 }
 

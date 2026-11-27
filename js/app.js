@@ -25,8 +25,6 @@ async function start() {
     if (notes.length === 0) {
       showScreen(renderEmptyState());
     } else {
-      // Newest first. Pinned notes are moved to the top in step 3.3.
-      notes.sort((a, b) => b.updatedAt - a.updatedAt);
       showScreen(renderNotesList(notes));
     }
   } catch (error) {
