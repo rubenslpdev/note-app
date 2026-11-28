@@ -35,17 +35,17 @@ export function formatNoteDate(date = new Date()) {
 }
 
 /**
- * Extracts the title and a plain-text preview from a note's content.
+ * Extracts the title and the raw body from a note's content.
  *
  * Content starts with the automatic date header (`\nDD/MM/YYYY - HH:MM\n\n`),
- * followed by the title line and the body. Blank lines are ignored and the
- * preview collapses every whitespace run into a single space so it can be
- * clamped to two lines by the list view.
+ * followed by the title line and the body. The blank line after the date
+ * header is its separator, so the next line is always the title even when it
+ * is empty. That keeps an untitled note with a body round-trippable.
  *
  * @param {string} content
- * @returns {{title: string, preview: string}}
+ * @returns {{title: string, body: string}}
  */
-export function parseNoteContent(content) {
+export function parseNoteContentParts(content) {
   const lines = String(content ?? "").split("\n");
   let index = 0;
 
@@ -53,15 +53,44 @@ export function parseNoteContent(content) {
   while (index < lines.length && lines[index].trim() === "") index++;
   if (index < lines.length && NOTE_DATE_HEADER.test(lines[index].trim())) {
     index++;
-    while (index < lines.length && lines[index].trim() === "") index++;
+    if (index < lines.length && lines[index].trim() === "") index++;
   }
 
   const title = index < lines.length ? lines[index].trim() : "";
-  const preview = lines
+  const body = lines
     .slice(index + 1)
-    .join(" ")
-    .replace(/\s+/g, " ")
-    .trim();
+    .join("\n")
+    .replace(/^\n+/, "")
+    .replace(/\s+$/, "");
+
+  return { title, body };
+}
+
+/**
+ * Builds note content from an editor draft, reusing the note's original date
+ * header. The format is `\nDD/MM/YYYY - HH:MM\n\nTITLE\nBODY`.
+ *
+ * @param {{createdAt: number, title: string, body: string}} draft
+ * @returns {string}
+ */
+export function buildNoteContent({ createdAt, title, body }) {
+  const date = formatNoteDate(new Date(Number(createdAt) || Date.now()));
+
+  return `\n${date}\n\n${title}\n${body}`;
+}
+
+/**
+ * Extracts the title and a plain-text preview from a note's content.
+ *
+ * The preview collapses every whitespace run into a single space so it can be
+ * clamped to two lines by the list view.
+ *
+ * @param {string} content
+ * @returns {{title: string, preview: string}}
+ */
+export function parseNoteContent(content) {
+  const { title, body } = parseNoteContentParts(content);
+  const preview = body.replace(/\s+/g, " ").trim();
 
   return { title, preview };
 }
@@ -111,6 +140,7 @@ export function createNote() {
     pinned: false,
     deleted: false,
     deletedAt: null,
+    tag: "",
   };
 
   return addNoteRecord(note);
@@ -159,11 +189,11 @@ export function getNotes({ includeDeleted = false } = {}) {
 }
 
 /**
- * Updates a note's content and refreshes `updatedAt`.
+ * Updates a note's content, optional tag and refreshes `updatedAt`.
  * Returns null when the note does not exist.
  *
  * @param {string} id
- * @param {{content: string}} changes
+ * @param {{content: string, tag?: string}} changes
  * @returns {Promise<object | null>}
  */
 export function updateNote(id, changes) {
@@ -176,6 +206,7 @@ export function updateNote(id, changes) {
   return updateNoteRecord(id, (note) => ({
     ...note,
     content: changes.content,
+    ...(typeof changes.tag === "string" ? { tag: changes.tag } : {}),
     updatedAt: Date.now(),
   }));
 }

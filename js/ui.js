@@ -5,7 +5,7 @@
  * which screen to show and mounts it into the `#screen` container.
  */
 
-import { parseNoteContent } from "./notesService.js";
+import { parseNoteContent, parseNoteContentParts } from "./notesService.js";
 
 const EMPTY_STATE_HERO = "assets/imgs/empty_space-hero.svg";
 const SEARCH_ICON = "assets/icons/search.svg";
@@ -167,19 +167,19 @@ export function renderNotesList(notes) {
 }
 
 /**
- * Renders the new note editor screen.
+ * Renders the note editor screen for the given note.
  *
- * The word counter includes the title and the body, ignoring the tag. Content
- * persistence and autosave are handled by the application layer in a later
- * step, so the editor starts empty with the current date and time.
+ * The word counter includes the title and the body, ignoring the tag.
  *
+ * @param {object} note
  * @returns {HTMLElement}
  */
-export function renderNoteEditor() {
+export function renderNoteEditor(note) {
   const screen = document.createElement("section");
   screen.className = "screen editor";
 
-  const timestamp = Date.now();
+  const timestamp = Number(note.createdAt) || Date.now();
+  const { title, body } = parseNoteContentParts(note.content);
 
   screen.innerHTML = `
     <time class="editor__date" datetime="${new Date(timestamp).toISOString()}">
@@ -217,18 +217,24 @@ export function renderNoteEditor() {
     </div>
   `;
 
-  const title = screen.querySelector(".editor__title");
-  const body = screen.querySelector(".editor__body");
+  const titleInput = screen.querySelector(".editor__title");
+  const bodyInput = screen.querySelector(".editor__body");
+  const tagInput = screen.querySelector(".editor__tag-input");
   const words = screen.querySelector(".editor__words");
 
+  titleInput.value = title;
+  bodyInput.value = body;
+  tagInput.value = typeof note.tag === "string" ? note.tag : "";
+
   const updateWordCount = () => {
-    const text = `${title.value} ${body.value}`.trim();
+    const text = `${titleInput.value} ${bodyInput.value}`.trim();
     const count = text ? text.split(/\s+/).length : 0;
     words.textContent = `${count} ${count === 1 ? "WORD" : "WORDS"}`;
   };
 
-  title.addEventListener("input", updateWordCount);
-  body.addEventListener("input", updateWordCount);
+  titleInput.addEventListener("input", updateWordCount);
+  bodyInput.addEventListener("input", updateWordCount);
+  updateWordCount();
 
   return screen;
 }
