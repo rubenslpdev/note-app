@@ -165,3 +165,70 @@ export function renderNotesList(notes) {
 
   return screen;
 }
+
+/**
+ * Renders the new note editor screen.
+ *
+ * The word counter includes the title and the body, ignoring the tag. Content
+ * persistence and autosave are handled by the application layer in a later
+ * step, so the editor starts empty with the current date and time.
+ *
+ * @returns {HTMLElement}
+ */
+export function renderNoteEditor() {
+  const screen = document.createElement("section");
+  screen.className = "screen editor";
+
+  const timestamp = Date.now();
+
+  screen.innerHTML = `
+    <time class="editor__date" datetime="${new Date(timestamp).toISOString()}">
+      ${formatNoteCardDate(timestamp)}
+    </time>
+
+    <div class="editor__tag">
+      <span class="editor__tag-plus" aria-hidden="true">+</span>
+      <input
+        class="editor__tag-input"
+        type="text"
+        placeholder="Add a tag"
+        aria-label="Note tag"
+        autocomplete="off"
+      >
+    </div>
+
+    <input
+      class="editor__title"
+      type="text"
+      placeholder="Title of your note"
+      aria-label="Note title"
+      autocomplete="off"
+    >
+
+    <textarea
+      class="editor__body"
+      placeholder="Start writing. This space is yours."
+      aria-label="Note text"
+    ></textarea>
+
+    <div class="editor__footer">
+      <span class="editor__words">0 WORDS</span>
+      <span class="editor__hint">A blank canvas for your mind</span>
+    </div>
+  `;
+
+  const title = screen.querySelector(".editor__title");
+  const body = screen.querySelector(".editor__body");
+  const words = screen.querySelector(".editor__words");
+
+  const updateWordCount = () => {
+    const text = `${title.value} ${body.value}`.trim();
+    const count = text ? text.split(/\s+/).length : 0;
+    words.textContent = `${count} ${count === 1 ? "WORD" : "WORDS"}`;
+  };
+
+  title.addEventListener("input", updateWordCount);
+  body.addEventListener("input", updateWordCount);
+
+  return screen;
+}
