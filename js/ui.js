@@ -145,8 +145,6 @@ export function renderNotesList(notes) {
   const screen = document.createElement("section");
   screen.className = "screen notes-list";
 
-  const count = String(notes.length).padStart(2, "0");
-
   screen.innerHTML = `
     <div class="notes-list__meta">
       <span class="notes-list__index">/01</span>
@@ -170,20 +168,46 @@ export function renderNotesList(notes) {
     </div>
 
     <div class="notes-list__toolbar">
-      <span class="notes-list__tab">All notes (${count})</span>
+      <span class="notes-list__tab">All notes (00)</span>
       <span class="eyebrow">Newest first</span>
     </div>
 
     <ol class="notes-list__items"></ol>
+    <p class="notes-list__empty" hidden>No notes match your search.</p>
   `;
 
-  const items = screen.querySelector(".notes-list__items");
-
-  notes.forEach((note, index) => {
-    items.append(renderNoteCard(note, notes.length - index));
-  });
+  updateNotesList(screen, notes);
 
   return screen;
+}
+
+/**
+ * Replaces the rendered cards and count for a notes list screen.
+ *
+ * The search input lives outside the replaced `<ol>`, so typing keeps focus
+ * and the caret position. `positions` keeps each card's global note number
+ * when the visible list is a filtered subset.
+ *
+ * @param {HTMLElement} screen
+ * @param {object[]} notes Notes already sorted in display order.
+ * @param {Map<string, number>} [positions] Note id to global position.
+ */
+export function updateNotesList(screen, notes, positions = null) {
+  const entries = notes.map((note, index) => ({
+    note,
+    position: positions?.get(note.id) ?? notes.length - index,
+  }));
+
+  const items = screen.querySelector(".notes-list__items");
+  const empty = screen.querySelector(".notes-list__empty");
+  const count = screen.querySelector(".notes-list__tab");
+
+  items.replaceChildren(
+    ...entries.map(({ note, position }) => renderNoteCard(note, position))
+  );
+  items.hidden = entries.length === 0;
+  empty.hidden = entries.length > 0;
+  count.textContent = `All notes (${String(entries.length).padStart(2, "0")})`;
 }
 
 /**

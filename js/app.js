@@ -5,6 +5,7 @@ import {
   deleteNote,
   getNotes,
   parseNoteContentParts,
+  searchNotes,
   setPinned,
   updateNote,
 } from "./notesService.js";
@@ -13,6 +14,7 @@ import {
   renderNoteEditor,
   renderNotesList,
   renderNoteVisualization,
+  updateNotesList,
 } from "./ui.js";
 
 const SAVE_DELAY = 500;
@@ -78,7 +80,22 @@ async function showHome() {
 
   viewingNote = null;
   setChrome("home");
-  showScreen(notes.length === 0 ? renderEmptyState() : renderNotesList(notes));
+
+  const screen =
+    notes.length === 0 ? renderEmptyState() : renderNotesList(notes);
+  showScreen(screen);
+
+  if (notes.length === 0) return;
+
+  const positions = new Map(
+    notes.map((note, index) => [note.id, notes.length - index])
+  );
+
+  screen
+    .querySelector(".notes-list__search-input")
+    .addEventListener("input", (event) => {
+      updateNotesList(screen, searchNotes(notes, event.target.value), positions);
+    });
 }
 
 /**

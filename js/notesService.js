@@ -96,6 +96,47 @@ export function parseNoteContent(content) {
 }
 
 /**
+ * Normalizes text for accent- and case-insensitive search.
+ *
+ * @param {string} value
+ * @returns {string}
+ */
+function normalizeSearchText(value) {
+  return String(value ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
+/**
+ * Filters notes by a search query.
+ *
+ * Matching is case- and accent-insensitive and covers the title, full body and
+ * tag. Every whitespace-separated query token must appear in the note, so
+ * "cafe naive" matches a note containing both words in any field.
+ *
+ * @param {object[]} notes
+ * @param {string} query
+ * @returns {object[]}
+ */
+export function searchNotes(notes, query) {
+  const tokens = normalizeSearchText(query)
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+
+  if (tokens.length === 0) return [...notes];
+
+  return notes.filter((note) => {
+    const { title, body } = parseNoteContentParts(note.content);
+    const tag = typeof note.tag === "string" ? note.tag : "";
+    const haystack = normalizeSearchText(`${title} ${body} ${tag}`);
+
+    return tokens.every((token) => haystack.includes(token));
+  });
+}
+
+/**
  * Generates a UUID for a new note, with a fallback for browsers that do not
  * expose `crypto.randomUUID`.
  *
