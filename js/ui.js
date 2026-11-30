@@ -11,6 +11,7 @@ const EMPTY_STATE_HERO = "assets/imgs/empty_space-hero.svg";
 const SEARCH_ICON = "assets/icons/search.svg";
 const PIN_ICON = "assets/icons/pin.svg";
 const UNPIN_ICON = "assets/icons/unpin.svg";
+const DELETE_ICON = "assets/icons/delete.svg";
 
 /**
  * Renders the empty state shown when there are no saved notes.
@@ -82,12 +83,43 @@ function renderNoteCard(note, position) {
   const item = document.createElement("li");
   item.className = "note-card";
   item.dataset.noteId = note.id;
+  item.dataset.pinned = String(Boolean(note.pinned));
   item.tabIndex = 0;
   item.setAttribute("role", "button");
   item.setAttribute(
     "aria-label",
     `Open note ${position}: ${title || "Untitled note"}`
   );
+
+  const actions = document.createElement("div");
+  actions.className = "note-card__actions";
+  actions.setAttribute("aria-hidden", "true");
+
+  const deleteAction = document.createElement("span");
+  deleteAction.className = "note-card__action note-card__action--delete";
+
+  const deleteIcon = document.createElement("img");
+  deleteIcon.src = DELETE_ICON;
+  deleteIcon.alt = "";
+  deleteIcon.width = 18;
+  deleteIcon.height = 18;
+
+  deleteAction.append(deleteIcon);
+
+  const pinAction = document.createElement("span");
+  pinAction.className = "note-card__action note-card__action--pin";
+
+  const pinIcon = document.createElement("img");
+  pinIcon.src = note.pinned ? UNPIN_ICON : PIN_ICON;
+  pinIcon.alt = "";
+  pinIcon.width = 18;
+  pinIcon.height = 18;
+
+  pinAction.append(pinIcon);
+  actions.append(deleteAction, pinAction);
+
+  const surface = document.createElement("div");
+  surface.className = "note-card__surface";
 
   const index = document.createElement("span");
   index.className = "note-card__index";
@@ -131,7 +163,8 @@ function renderNoteCard(note, position) {
     body.append(previewText);
   }
 
-  item.append(index, body);
+  surface.append(index, body);
+  item.append(actions, surface);
   return item;
 }
 

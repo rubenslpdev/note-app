@@ -32,12 +32,21 @@ const shareNoteButton = document.querySelector("[data-action='share-note']");
 let currentMode = "home";
 let activeNote = null;
 let viewingNote = null;
+let homeNotes = [];
+let swipe = null;
+let suppressedCard = null;
 let isNewNote = false;
 let saveTimer = null;
 let saveChain = Promise.resolve();
 let isOpeningEditor = false;
 let isClosingEditor = false;
 let isDeletingNote = false;
+
+const SWIPE_AXIS_THRESHOLD = 10;
+const SWIPE_COMMIT_RATIO = 0.3;
+const SWIPE_MIN_THRESHOLD = 72;
+const SWIPE_MAX_THRESHOLD = 120;
+const SWIPE_EXIT_MS = 200;
 
 /**
  * Replaces the current screen with the given element.
@@ -79,23 +88,71 @@ async function showHome() {
   const notes = await getNotes();
 
   viewingNote = null;
+  homeNotes = notes;
   setChrome("home");
 
-  const screen =
-    notes.length === 0 ? renderEmptyState() : renderNotesList(notes);
+  if (notes.length === 0) {
+    showScreen(renderEmptyState());
+    return;
+  }
+
+  const screen = renderNotesList(notes);
   showScreen(screen);
+  bindHomeSearch(screen);
+}
 
-  if (notes.length === 0) return;
-
-  const positions = new Map(
-    notes.map((note, index) => [note.id, notes.length - index])
+/**
+ * Note id to the note number shown on its card.
+ *
+ * @returns {Map<string, number>}
+ */
+function homePositions() {
+  return new Map(
+    homeNotes.map((note, index) => [note.id, homeNotes.length - index])
   );
+}
 
+/**
+ * Re-renders the visible cards for the current search query.
+ *
+ * @param {HTMLElement} screen
+ */
+function applyHomeSearch(screen) {
+  const input = screen.querySelector(".notes-list__search-input");
+  updateNotesList(screen, searchNotes(homeNotes, input.value), homePositions());
+}
+
+/**
+ * Wires live search for a freshly rendered home screen.
+ *
+ * @param {HTMLElement} screen
+ */
+function bindHomeSearch(screen) {
   screen
     .querySelector(".notes-list__search-input")
-    .addEventListener("input", (event) => {
-      updateNotesList(screen, searchNotes(notes, event.target.value), positions);
-    });
+    .addEventListener("input", () => applyHomeSearch(screen));
+}
+
+/**
+ * Reloads the notes after a card action, keeping the list and query in place.
+ */
+async function refreshHomeNotes() {
+  const screen = screenRoot.querySelector(".notes-list");
+
+  if (!screen) {
+    await showHome();
+    return;
+  }
+
+  const notes = await getNotes();
+
+  if (notes.length === 0) {
+    await showHome();
+    return;
+  }
+
+  homeNotes = notes;
+  applyHomeSearch(screen);
 }
 
 /**
@@ -387,6 +444,214 @@ function openNoteFromCard(card) {
   if (id) openNote(id);
 }
 
+/**
+ * Swipe distance that commits a card action, relative to the card width.
+ *
+ * @param {HTMLElement} card
+ * @returns {number}
+ */
+function swipeThreshold(card) {
+  const width = card.getBoundingClientRect().width;
+
+  return Math.round(
+    Math.min(
+      SWIPE_MAX_THRESHOLD,
+      Math.max(SWIPE_MIN_THRESHOLD, width * SWIPE_COMMIT_RATIO)
+    )
+  );
+}
+
+/**
+ * Puts a card back in its resting position.
+ *
+ * @param {HTMLElement} card
+ */
+function resetCardSwipe(card) {
+  const surface = card.querySelector(".note-card__surface");
+
+  card.classList.remove("is-swiping", "is-armed", "is-leaving");
+  card.style.removeProperty("--swipe-progress");
+
+  if (surface) {
+    surface.style.transition = "";
+    surface.style.transform = "";
+  }
+}
+
+/**
+ * Ignores the click that follows a drag on the given card.
+ *
+ * @param {HTMLElement} card
+ * @param {number} [delay]
+ */
+function suppressCardClick(card, delay = SWIPE_EXIT_MS + 100) {
+  suppressedCard = card;
+
+  window.setTimeout(() => {
+    if (suppressedCard === card) suppressedCard = null;
+  }, delay);
+}
+
+/**
+ * Starts tracking a possible swipe on a note card.
+ *
+ * @param {PointerEvent} event
+ */
+function beginSwipe(event) {
+  if (swipe || !event.isPrimary) return;
+  if (event.pointerType === "mouse" && event.button !== 0) return;
+
+  const card = event.target.closest(".note-card");
+  if (!card) return;
+
+  swipe = {
+    card,
+    surface: card.querySelector(".note-card__surface"),
+    pointerId: event.pointerId,
+    startX: event.clientX,
+    startY: event.clientY,
+    offset: 0,
+    threshold: swipeThreshold(card),
+    axis: null,
+  };
+}
+
+/**
+ * Moves a card horizontally, but only once the gesture is clearly horizontal.
+ * Vertical movement leaves the gesture to native list scrolling.
+ *
+ * @param {PointerEvent} event
+ */
+function moveSwipe(event) {
+  if (!swipe || event.pointerId !== swipe.pointerId) return;
+
+  const dx = event.clientX - swipe.startX;
+  const dy = event.clientY - swipe.startY;
+
+  if (!swipe.axis) {
+    if (
+      Math.abs(dx) < SWIPE_AXIS_THRESHOLD &&
+      Math.abs(dy) < SWIPE_AXIS_THRESHOLD
+    ) {
+      return;
+    }
+
+    if (Math.abs(dx) <= Math.abs(dy)) {
+      suppressCardClick(swipe.card);
+      swipe = null;
+      return;
+    }
+
+    swipe.axis = "horizontal";
+    swipe.card.classList.add("is-swiping");
+
+    try {
+      swipe.card.setPointerCapture(event.pointerId);
+    } catch {
+      // Pointer capture is best-effort; the gesture still ends on pointerup.
+    }
+  }
+
+  event.preventDefault();
+
+  const span = swipe.card.offsetWidth || swipe.threshold * 2;
+  const offset = Math.max(-span, Math.min(span, dx));
+
+  swipe.offset = offset;
+  swipe.surface.style.transform = `translate3d(${offset}px, 0, 0)`;
+
+  const progress = Math.min(1, Math.abs(offset) / swipe.threshold);
+  swipe.card.style.setProperty("--swipe-progress", progress.toFixed(3));
+  swipe.card.classList.toggle("is-armed", progress >= 1);
+}
+
+/**
+ * Commits or cancels the current card swipe.
+ *
+ * @param {PointerEvent} event
+ */
+function endSwipe(event) {
+  if (!swipe || event.pointerId !== swipe.pointerId) return;
+
+  const current = swipe;
+  swipe = null;
+
+  if (current.axis !== "horizontal") return;
+
+  const { card, surface, offset, threshold } = current;
+
+  card.classList.remove("is-swiping", "is-armed");
+  suppressCardClick(card);
+
+  if (Math.abs(offset) < threshold) {
+    surface.style.transform = "";
+    card.style.removeProperty("--swipe-progress");
+    return;
+  }
+
+  const isDelete = offset > 0;
+
+  card.classList.add("is-leaving");
+  surface.style.transform = `translate3d(${isDelete ? "100%" : "-100%"}, 0, 0)`;
+
+  window.setTimeout(() => {
+    if (isDelete) deleteCardNote(card);
+    else toggleCardPin(card);
+  }, SWIPE_EXIT_MS);
+}
+
+/**
+ * Aborts the current swipe without committing it.
+ *
+ * @param {PointerEvent} event
+ */
+function cancelSwipe(event) {
+  if (!swipe || event.pointerId !== swipe.pointerId) return;
+
+  const current = swipe;
+  swipe = null;
+
+  if (current.axis === "horizontal") resetCardSwipe(current.card);
+}
+
+/**
+ * Soft-deletes the note behind a swiped card.
+ *
+ * @param {HTMLElement} card
+ */
+async function deleteCardNote(card) {
+  const id = card.dataset.noteId;
+  if (!id) return;
+
+  try {
+    await deleteNote(id);
+    await refreshHomeNotes();
+  } catch (error) {
+    console.error("Unable to delete the note:", error);
+    resetCardSwipe(card);
+  }
+}
+
+/**
+ * Toggles the pinned state of the note behind a swiped card.
+ *
+ * @param {HTMLElement} card
+ */
+async function toggleCardPin(card) {
+  const id = card.dataset.noteId;
+  if (!id) return;
+
+  try {
+    const updated = await setPinned(id, card.dataset.pinned !== "true");
+
+    if (updated) await refreshHomeNotes();
+    else resetCardSwipe(card);
+  } catch (error) {
+    console.error("Unable to update the pin:", error);
+    resetCardSwipe(card);
+  }
+}
+
 backButton.addEventListener("click", () => {
   if (currentMode === "editor") closeEditor();
   else if (currentMode === "view") showHome();
@@ -412,6 +677,11 @@ shareNoteButton.addEventListener("click", () => {
   shareViewedNote();
 });
 
+screenRoot.addEventListener("pointerdown", beginSwipe);
+screenRoot.addEventListener("pointermove", moveSwipe, { passive: false });
+window.addEventListener("pointerup", endSwipe);
+window.addEventListener("pointercancel", cancelSwipe);
+
 screenRoot.addEventListener("click", (event) => {
   const pinButton = event.target.closest("[data-action='toggle-pin']");
   if (pinButton) {
@@ -420,7 +690,14 @@ screenRoot.addEventListener("click", (event) => {
   }
 
   const card = event.target.closest(".note-card");
-  if (card) openNoteFromCard(card);
+  if (!card) return;
+
+  if (card === suppressedCard) {
+    event.preventDefault();
+    return;
+  }
+
+  openNoteFromCard(card);
 });
 
 screenRoot.addEventListener("keydown", (event) => {

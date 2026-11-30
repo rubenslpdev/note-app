@@ -44,6 +44,7 @@
   --color-on-dark: #f6f3ed;
   --color-on-dark-muted: #bdbeb5;
   --color-danger: #b7363c;
+  --color-pin: #2f5f9e;
 
   /* Typography */
   --font-display: "Bodoni Moda", Georgia, "Times New Roman", serif;
@@ -595,14 +596,77 @@ button {
 }
 
 .note-card {
-  display: grid;
-  grid-template-columns: 67px 1fr;
-  padding: 14px 0 6px;
+  position: relative;
+  overflow: hidden;
   cursor: pointer;
 }
 
 .note-card + .note-card {
   border-top: var(--hairline) solid var(--color-divider);
+}
+
+.note-card.is-swiping {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.note-card.is-leaving {
+  pointer-events: none;
+}
+
+.note-card__actions {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 22px;
+  pointer-events: none;
+}
+
+.note-card__action {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  opacity: calc(0.3 + 0.7 * var(--swipe-progress, 0));
+  transform: scale(calc(0.75 + 0.25 * var(--swipe-progress, 0)));
+}
+
+.note-card.is-armed .note-card__action {
+  transform: scale(1.1);
+}
+
+.note-card__action img {
+  display: block;
+  width: 18px;
+  height: 18px;
+  filter: brightness(0) invert(1);
+  -webkit-user-drag: none;
+}
+
+.note-card__action--delete {
+  background-color: var(--color-danger);
+}
+
+.note-card__action--pin {
+  background-color: var(--color-pin);
+}
+
+.note-card__surface {
+  position: relative;
+  display: grid;
+  grid-template-columns: 67px 1fr;
+  padding: 14px 0 6px;
+  background-color: var(--color-background);
+  touch-action: pan-y;
+  transition: transform 200ms ease;
+}
+
+.note-card.is-swiping .note-card__surface {
+  transition: none;
+  will-change: transform;
 }
 
 .note-card__index {
