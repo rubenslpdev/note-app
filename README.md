@@ -2,171 +2,171 @@
 
 > Small moments. Lasting words.
 
-![Apresentação do A Simple Note App](assets/imgs/note-app_presentation.jpg)
+![A Simple Note App presentation](assets/imgs/note-app_presentation.jpg)
 
-Um bloco de notas minimalista para o dia a dia. Escreva, organize com tags, fixe o que importa e encontre qualquer coisa em segundos — tudo direto no navegador, sem cadastro e sem depender de conexão depois da primeira visita.
+A minimalist notepad for everyday use. Write, organize with tags, pin what matters and find anything in seconds — all right in your browser, with no sign-up and no connection needed after the first visit.
 
-**Acesse:** https://www.rubenslp.com.br/note-app/
-
----
-
-## Por que usar
-
-- **Sem conta, sem burocracia.** Abriu, escreveu, salvou.
-- **Funciona offline.** Depois do primeiro carregamento, o app fica disponível mesmo sem internet.
-- **Suas notas ficam no seu aparelho.** O conteúdo é gravado localmente no navegador (IndexedDB), não em um servidor.
-- **Rápido e leve.** Interface enxuta, pensada para telas de celular.
-- **Instalável.** Pode ser adicionado à tela inicial e aberto como um app comum, em tela cheia.
+**Open the app:** https://www.rubenslp.com.br/note-app/
 
 ---
 
-## As telas
+## Why use it
 
-### Estado vazio
-Na primeira vez que você abre o app, ou quando ainda não há notas, aparece uma ilustração de boas-vindas com o botão **New note** — o ponto de partida para a primeira anotação.
-
-### Suas notas
-A tela inicial reúne tudo o que você escreveu:
-
-- Barra de busca instantânea, que filtra enquanto você digita.
-- Contador de notas em **All notes (NN)**.
-- Cartões com número, data de criação, título e as duas primeiras linhas do texto.
-- Notas fixadas aparecem primeiro; as demais seguem da mais recente para a mais antiga.
-
-Tocar em um cartão abre a nota. Também é possível navegar pelo teclado (Tab e Enter/Espaço).
-
-### Escrevendo uma nota
-O editor tem campo de **tag**, **título** e um espaço de escrita com linhas guia. Enquanto você escreve, o contador de palavras é atualizado e o conteúdo é salvo automaticamente — não existe botão de "salvar" obrigatório, embora ele também esteja disponível.
-
-Se você sair de uma nota nova ainda vazia, ela é descartada. Ao editar uma nota existente, os campos já vêm preenchidos.
-
-### Lendo uma nota
-A visualização mostra a data de criação, o título, a tag, o texto completo e a contagem de palavras. Nessa tela você pode:
-
-- **Fixar/desafixar** a nota, mantendo-a no topo da lista.
-- **Compartilhar** pelo menu nativo do sistema (WhatsApp, e-mail, mensagens etc.).
-- **Editar** o conteúdo.
-- **Excluir** a nota.
-
-![Telas do app: estado vazio, lista de notas, editor e visualização](assets/imgs/note-app_presentation2.jpg)
+- **No account, no hassle.** Open, write, done.
+- **Works offline.** After the first load, the app stays available even without internet.
+- **Your notes stay on your device.** Content is stored locally in the browser (IndexedDB), not on a server.
+- **Fast and light.** A lean interface designed for phone screens.
+- **Installable.** Add it to your home screen and open it like a regular full-screen app.
 
 ---
 
-## Gestos e atalhos
+## The screens
 
-| Ação | Como fazer |
+### Empty state
+The first time you open the app, or whenever there are no notes yet, a welcome illustration appears with the **New note** button — your starting point for the first entry.
+
+### Your notes
+The home screen brings together everything you have written:
+
+- Instant search bar that filters as you type.
+- Note counter in **All notes (NN)**.
+- Cards with a number, creation date, title and the first two lines of text.
+- Pinned notes come first; the rest are ordered from newest to oldest.
+
+Tapping a card opens the note. You can also navigate with the keyboard (Tab and Enter/Space).
+
+### Writing a note
+The editor has a **tag** field, a **title** field and a writing area with ruled lines. As you type, the word counter updates and the content is saved automatically — there is no mandatory "save" button, though one is also available.
+
+If you leave a new, still-empty note, it is discarded. When editing an existing note, the fields are pre-filled.
+
+### Reading a note
+The view shows the creation date, title, tag, full text and word count. On this screen you can:
+
+- **Pin/unpin** the note, keeping it at the top of the list.
+- **Share** it through the system's native menu (WhatsApp, email, messages, etc.).
+- **Edit** the content.
+- **Delete** the note.
+
+![App screens: empty state, notes list, editor and note view](assets/imgs/note-app_presentation2.jpg)
+
+---
+
+## Gestures and shortcuts
+
+| Action | How to do it |
 |---|---|
-| Criar nota | Botão **New note** no rodapé |
-| Abrir nota | Tocar no cartão |
-| Buscar | Digitar na barra de busca |
-| Excluir | Arrastar o cartão para a **direita** (badge vermelho) |
-| Fixar/desafixar | Arrastar o cartão para a **esquerda** (badge azul) |
-| Compartilhar | Ícone de compartilhar na tela da nota |
-| Voltar | Botão de voltar no cabeçalho |
+| Create a note | **New note** button in the footer |
+| Open a note | Tap the card |
+| Search | Type in the search bar |
+| Delete | Drag the card to the **right** (red badge) |
+| Pin/unpin | Drag the card to the **left** (blue badge) |
+| Share | Share icon on the note screen |
+| Go back | Back button in the header |
 
-Os gestos de arrastar foram desenhados para não atrapalhar a rolagem vertical da lista. Ao arrastar, o ícone cresce conforme o movimento; solte depois do limite para confirmar ou antes para cancelar.
-
----
-
-## Busca inteligente
-
-A busca acontece em memória, sobre as notas já carregadas — por isso é instantânea. Ela ignora maiúsculas/minúsculas e acentos, então `cafe` encontra `café`. A consulta é aplicada ao título, ao corpo inteiro e à tag. Em buscas com várias palavras, todas precisam aparecer em algum desses campos.
+The drag gestures are designed not to interfere with vertical list scrolling. As you drag, the icon grows with the movement; release past the threshold to confirm or earlier to cancel.
 
 ---
 
-## Seus dados
+## Smart search
 
-As notas são armazenadas no **IndexedDB do próprio navegador**, no seu aparelho. Não há login, sincronização entre dispositivos nem envio do conteúdo para servidores.
-
-Alguns pontos importantes:
-
-- Limpar os dados do site no navegador apaga as notas.
-- O conteúdo não é compartilhado entre navegadores ou aparelhos diferentes.
-- O app não substitui um backup: para guardar um texto importante em outro lugar, use o botão de compartilhar.
+Search runs in memory over the notes already loaded — that is why it is instant. It ignores case and accents, so `cafe` finds `café`. The query is matched against the title, the full body and the tag. In multi-word searches, every word must appear in one of those fields.
 
 ---
 
-## Instalação
+## Your data
 
-O app é um **PWA (Progressive Web App)**: você o acessa por uma URL e pode instalá-lo na tela inicial, sem loja de aplicativos.
+Notes are stored in the **browser's own IndexedDB**, on your device. There is no login, no syncing across devices and no sending of content to servers.
+
+A few important points:
+
+- Clearing the site data in your browser deletes the notes.
+- Content is not shared between different browsers or devices.
+- The app is not a backup: to keep an important text somewhere else, use the share button.
+
+---
+
+## Installation
+
+The app is a **PWA (Progressive Web App)**: you access it through a URL and can install it on your home screen, with no app store.
 
 **Link:** https://www.rubenslp.com.br/note-app/
 
-> Requer HTTPS (o link acima já atende) e a primeira visita precisa ser feita com internet. Depois disso, o app abre offline.
+> Requires HTTPS (the link above already does) and the first visit must be online. After that, the app opens offline.
 
 ### Android (Chrome, Edge, Samsung Internet)
 
-1. Abra o link no navegador.
-2. Toque no menu **⋮** (três pontos).
-3. Escolha **Instalar app** ou **Adicionar à tela inicial**.
-4. Confirme. O ícone do app aparece junto aos demais aplicativos.
+1. Open the link in the browser.
+2. Tap the **⋮** menu (three dots).
+3. Choose **Install app** or **Add to Home screen**.
+4. Confirm. The app icon appears alongside your other apps.
 
-Em alguns aparelhos, o próprio Chrome exibe um aviso de instalação na parte inferior da tela — basta tocar em **Instalar**.
+On some devices, Chrome itself shows an install prompt at the bottom of the screen — just tap **Install**.
 
-### iPhone e iPad (Safari)
+### iPhone and iPad (Safari)
 
-1. Abra o link no **Safari**.
-2. Toque no botão **Compartilhar** (quadrado com seta para cima).
-3. Escolha **Adicionar à Tela de Início**.
-4. Confirme em **Adicionar**.
+1. Open the link in **Safari**.
+2. Tap the **Share** button (square with an arrow pointing up).
+3. Choose **Add to Home Screen**.
+4. Confirm with **Add**.
 
-### Computador (Chrome ou Edge)
+### Desktop (Chrome or Edge)
 
-1. Abra o link.
-2. Clique no ícone de instalação na barra de endereço (um monitor com uma seta) ou abra o menu do navegador e escolha **Instalar A Simple Note App**.
-3. Confirme. O app abre em uma janela própria.
+1. Open the link.
+2. Click the install icon in the address bar (a monitor with an arrow) or open the browser menu and choose **Install A Simple Note App**.
+3. Confirm. The app opens in its own window.
 
 ---
 
-## Para desenvolvedores
+## For developers
 
 ### Stack
 
-- HTML5, CSS3 e JavaScript puro (ES Modules) — sem frameworks.
-- IndexedDB para persistência local.
-- Service Worker para cache do app shell e funcionamento offline.
-- Web Share API para compartilhamento nativo.
-- Pointer Events para os gestos de arrastar.
+- HTML5, CSS3 and plain JavaScript (ES Modules) — no frameworks.
+- IndexedDB for local persistence.
+- Service Worker for app-shell caching and offline support.
+- Web Share API for native sharing.
+- Pointer Events for the drag gestures.
 
-### Estrutura do projeto
+### Project structure
 
 ```text
 note-app/
 ├── assets/
-│   ├── fonts/              # Fontes locais (Bodoni Moda, DM Mono, Inter)
-│   ├── icons/              # Ícones SVG e ícones PNG de instalação
-│   └── imgs/               # Ilustrações e imagens do README
+│   ├── fonts/              # Local fonts (Bodoni Moda, DM Mono, Inter)
+│   ├── icons/              # SVG icons and PNG install icons
+│   └── imgs/               # Illustrations and README images
 ├── css/
-│   └── style.css           # Estilos, safe areas e layout responsivo
-├── docs/                   # Conceito, arquitetura, plano e status
+│   └── style.css           # Styles, safe areas and responsive layout
+├── docs/                   # Concept, architecture, plan and status
 ├── js/
-│   ├── app.js              # Router, controlador, autosave e gestos
-│   ├── notesRepository.js  # Camada de acesso ao IndexedDB
-│   ├── notesService.js     # Regras de negócio e ordenação
-│   └── ui.js               # Renderização das telas
-├── index.html              # Ponto de entrada
-├── manifest.json           # Manifesto PWA
+│   ├── app.js              # Router, controller, autosave and gestures
+│   ├── notesRepository.js  # IndexedDB access layer
+│   ├── notesService.js     # Business rules and sorting
+│   └── ui.js               # Screen rendering
+├── index.html              # Entry point
+├── manifest.json           # PWA manifest
 ├── sw.js                   # Service Worker
 └── README.md
 ```
 
-### Arquitetura
+### Architecture
 
-A aplicação segue uma separação simples em três camadas:
+The application follows a simple three-layer separation:
 
-1. **UI (`ui.js`)** — funções que montam o DOM de cada tela.
-2. **Controlador (`app.js`)** — navegação entre telas, eventos, debounce de autosave, busca e gestos.
-3. **Serviço e repositório (`notesService.js` / `notesRepository.js`)** — regras de negócio e acesso ao IndexedDB.
+1. **UI (`ui.js`)** — functions that build the DOM for each screen.
+2. **Controller (`app.js`)** — screen navigation, events, autosave debounce, search and gestures.
+3. **Service and repository (`notesService.js` / `notesRepository.js`)** — business rules and IndexedDB access.
 
-Essa divisão mantém o armazenamento isolado: trocar o IndexedDB por uma API futura exige mudanças apenas na camada de repositório.
+This division keeps storage isolated: swapping IndexedDB for a future API only requires changes in the repository layer.
 
-### Modelo de dados
+### Data model
 
 ```json
 {
   "id": "uuid",
   "content": "\n18/11/2026 - 20:40\n\n",
-  "tag": "pessoal",
+  "tag": "personal",
   "createdAt": 1795038000000,
   "updatedAt": 1795038000000,
   "pinned": false,
@@ -175,50 +175,50 @@ Essa divisão mantém o armazenamento isolado: trocar o IndexedDB por uma API fu
 }
 ```
 
-- O campo `content` guarda o cabeçalho de data, o título e o corpo em texto puro.
-- A tag é um campo separado.
-- A exclusão é lógica (`deleted: true`), o que permite evolução futura sem perder dados.
-- A data exibida no cartão vem de `createdAt`; a ordenação usa `updatedAt`.
+- The `content` field holds the date header, title and body as plain text.
+- The tag is a separate field.
+- Deletion is logical (`deleted: true`), which allows future evolution without losing data.
+- The date shown on the card comes from `createdAt`; sorting uses `updatedAt`.
 
 ### Autosave
 
-O conteúdo é salvo 500 ms após a última tecla. Além disso, há salvamento imediato quando:
+Content is saved 500 ms after the last keystroke. In addition, an immediate save happens when:
 
-- o app vai para segundo plano (`visibilitychange`);
-- a página é descarregada (`pagehide`);
-- o usuário sai pelo botão de voltar;
-- o botão **Save note** é acionado.
+- the app goes to the background (`visibilitychange`);
+- the page is unloaded (`pagehide`);
+- the user leaves through the back button;
+- the **Save note** button is pressed.
 
-As gravações passam por uma fila serializada, evitando transações concorrentes no IndexedDB.
+Writes go through a serialized queue, preventing concurrent IndexedDB transactions.
 
-### Service Worker e cache
+### Service Worker and cache
 
-O app shell é pré-cacheado na instalação. Requisições de navegação usam rede com fallback para o cache; os demais arquivos usam cache primeiro. Ao alterar CSS, JS ou imagens, atualize a constante `CACHE_NAME` em `sw.js` para invalidar o cache antigo.
+The app shell is pre-cached on install. Navigation requests use the network with a cache fallback; other files use cache first. When changing CSS, JS or images, update the `CACHE_NAME` constant in `sw.js` to invalidate the old cache.
 
-> O Service Worker só funciona em HTTPS ou em `localhost`. Abrir o projeto via `file://` não ativa o modo offline nem a instalação.
+> The Service Worker only works over HTTPS or on `localhost`. Opening the project via `file://` enables neither offline mode nor installation.
 
-### Rodando localmente
+### Running locally
 
 ```bash
 cd note-app
 python3 -m http.server 8765
 ```
 
-Depois abra `http://localhost:8765`. Para testar a instalação e o comportamento offline, use um perfil de navegador persistente (o modo anônimo pode recusar a instalação).
+Then open `http://localhost:8765`. To test installation and offline behavior, use a persistent browser profile (incognito mode may refuse installation).
 
-### Verificações rápidas
+### Quick checks
 
-- Criar uma nota, recarregar a página e confirmar que ela continua lá.
-- Digitar e fechar o app antes dos 500 ms — a nota deve persistir ao voltar.
-- Buscar com e sem acento, em maiúsculas e minúsculas.
-- Arrastar cartões para os dois lados e conferir que a rolagem vertical segue normal.
-- Desligar a rede e reabrir o app instalado.
+- Create a note, reload the page and confirm it is still there.
+- Type and close the app before the 500 ms mark — the note should persist when you return.
+- Search with and without accents, in upper and lower case.
+- Drag cards both ways and confirm that vertical scrolling still works normally.
+- Turn off the network and reopen the installed app.
 
 ---
 
-## Documentação interna
+## Internal documentation
 
-- `docs/CONCEPT.md` — conceito e especificação funcional.
-- `docs/ARCHITECTURE.md` — decisões técnicas e riscos.
-- `docs/PLAN.md` — roadmap por fases.
-- `docs/STATUS.md` — estado atual do projeto e próximos passos.
+- `docs/CONCEPT.md` — concept and functional specification.
+- `docs/ARCHITECTURE.md` — technical decisions and risks.
+- `docs/PLAN.md` — phased roadmap.
+- `docs/STATUS.md` — current project status and next steps.
