@@ -1,4 +1,4 @@
-const CACHE_NAME = "note-app-v18";
+const CACHE_NAME = "note-app-v19";
 
 const APP_SHELL = [
   "./",
@@ -13,6 +13,8 @@ const APP_SHELL = [
   "./assets/fonts/dm-mono-regular.woff2",
   "./assets/fonts/inter-regular.woff2",
   "./assets/icons/Android_icon.png",
+  "./assets/icons/icon-192.png",
+  "./assets/icons/icon-512.png",
   "./assets/icons/back.svg",
   "./assets/icons/delete.svg",
   "./assets/icons/edit.svg",
