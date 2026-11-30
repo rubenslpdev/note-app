@@ -5,6 +5,7 @@ import {
   deleteNote,
   getNote,
   getNotes,
+  parseNoteContentParts,
   setPinned,
   updateNote,
 } from "./notesService.js";
@@ -24,6 +25,7 @@ const newNoteButton = document.querySelector("[data-action='new-note']");
 const saveNoteButton = document.querySelector("[data-action='save-note']");
 const noteActions = document.querySelector("[data-note-actions]");
 const deleteNoteButton = document.querySelector("[data-action='delete-note']");
+const shareNoteButton = document.querySelector("[data-action='share-note']");
 
 let currentMode = "home";
 let activeNote = null;
@@ -66,6 +68,7 @@ function setChrome(mode, notePosition = 0) {
   newNoteButton.hidden = mode !== "home";
   saveNoteButton.hidden = mode !== "editor";
   noteActions.hidden = mode !== "view";
+  shareNoteButton.hidden = mode !== "view";
 }
 
 /**
@@ -295,6 +298,49 @@ async function deleteViewedNote() {
 }
 
 /**
+ * Builds the title and text passed to the native share sheet.
+ *
+ * @param {object} note
+ * @returns {{title: string, text: string}}
+ */
+function buildSharePayload(note) {
+  const { title, body } = parseNoteContentParts(note.content);
+  const displayTitle = title || "Untitled note";
+  const tag =
+    typeof note.tag === "string" ? note.tag.trim().replace(/^#/, "") : "";
+  const parts = [title, body].filter((part) => part.trim());
+
+  if (tag) parts.push(`#${tag}`);
+
+  return {
+    title: displayTitle,
+    text: parts.join("\n\n") || displayTitle,
+  };
+}
+
+/**
+ * Shares the note currently being viewed through the Web Share API.
+ */
+async function shareViewedNote() {
+  const note = viewingNote;
+  if (!note) return;
+
+  if (typeof navigator.share !== "function") {
+    console.warn("Web Share is not supported in this browser.");
+    return;
+  }
+
+  try {
+    await navigator.share(buildSharePayload(note));
+  } catch (error) {
+    // AbortError means the user dismissed the native share sheet.
+    if (error?.name === "AbortError") return;
+
+    console.error("Unable to share the note:", error);
+  }
+}
+
+/**
  * Opens the visualization for a card activated by click, Enter or Space.
  *
  * @param {HTMLElement} card
@@ -321,6 +367,10 @@ newNoteButton.addEventListener("click", () => {
 
 deleteNoteButton.addEventListener("click", () => {
   deleteViewedNote();
+});
+
+shareNoteButton.addEventListener("click", () => {
+  shareViewedNote();
 });
 
 screenRoot.addEventListener("click", (event) => {
