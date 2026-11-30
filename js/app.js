@@ -13,8 +13,8 @@ const SAVE_DELAY = 500;
 const screenRoot = document.getElementById("screen");
 const headerTitle = document.getElementById("app-header-title");
 const backButton = document.querySelector("[data-action='back']");
-const footer = document.getElementById("app-footer");
 const newNoteButton = document.querySelector("[data-action='new-note']");
+const saveNoteButton = document.querySelector("[data-action='save-note']");
 
 let activeNote = null;
 let isNewNote = false;
@@ -41,7 +41,8 @@ function showScreen(screen) {
 function setEditorChrome(isEditor) {
   headerTitle.textContent = isEditor ? "NEW NOTE" : "A Simple Note App";
   backButton.hidden = !isEditor;
-  footer.hidden = isEditor;
+  newNoteButton.hidden = isEditor;
+  saveNoteButton.hidden = !isEditor;
 }
 
 /**
@@ -104,12 +105,34 @@ function persistActiveNote() {
 }
 
 /**
+ * Cancels any pending debounced save.
+ */
+function cancelScheduledSave() {
+  clearTimeout(saveTimer);
+  saveTimer = null;
+}
+
+/**
+ * Saves the editor immediately, cancelling the pending debounce.
+ *
+ * @returns {Promise<object | null>}
+ */
+function flushPendingSave() {
+  cancelScheduledSave();
+  if (!activeNote) return saveChain;
+
+  return persistActiveNote().catch((error) => {
+    console.error("Unable to save the note:", error);
+  });
+}
+
+/**
  * Schedules an autosave 500 ms after the last editor input.
  */
 function scheduleSave() {
   if (!activeNote) return;
 
-  clearTimeout(saveTimer);
+  cancelScheduledSave();
   saveTimer = setTimeout(() => {
     saveTimer = null;
     persistActiveNote().catch((error) => {
@@ -154,8 +177,7 @@ async function closeEditor() {
   if (isClosingEditor) return;
   isClosingEditor = true;
 
-  clearTimeout(saveTimer);
-  saveTimer = null;
+  cancelScheduledSave();
 
   try {
     const note = activeNote;
@@ -187,8 +209,21 @@ backButton.addEventListener("click", () => {
   closeEditor();
 });
 
+saveNoteButton.addEventListener("click", () => {
+  closeEditor();
+});
+
 newNoteButton.addEventListener("click", () => {
   showEditor();
+});
+
+// Flush pending edits when the app goes to the background or is unloaded.
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) flushPendingSave();
+});
+
+window.addEventListener("pagehide", () => {
+  flushPendingSave();
 });
 
 /**
