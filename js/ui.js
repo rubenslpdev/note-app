@@ -82,7 +82,6 @@ function renderNoteCard(note, position) {
   const item = document.createElement("li");
   item.className = "note-card";
   item.dataset.noteId = note.id;
-  item.dataset.notePosition = String(position);
   item.tabIndex = 0;
   item.setAttribute("role", "button");
   item.setAttribute(

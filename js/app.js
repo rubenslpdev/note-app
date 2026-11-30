@@ -3,7 +3,6 @@ import {
   buildNoteContent,
   createNote,
   deleteNote,
-  getNote,
   getNotes,
   parseNoteContentParts,
   setPinned,
@@ -25,12 +24,12 @@ const newNoteButton = document.querySelector("[data-action='new-note']");
 const saveNoteButton = document.querySelector("[data-action='save-note']");
 const noteActions = document.querySelector("[data-note-actions]");
 const deleteNoteButton = document.querySelector("[data-action='delete-note']");
+const editNoteButton = document.querySelector("[data-action='edit-note']");
 const shareNoteButton = document.querySelector("[data-action='share-note']");
 
 let currentMode = "home";
 let activeNote = null;
 let viewingNote = null;
-let viewingPosition = 0;
 let isNewNote = false;
 let saveTimer = null;
 let saveChain = Promise.resolve();
@@ -78,7 +77,6 @@ async function showHome() {
   const notes = await getNotes();
 
   viewingNote = null;
-  viewingPosition = 0;
   setChrome("home");
   showScreen(notes.length === 0 ? renderEmptyState() : renderNotesList(notes));
 }
@@ -170,26 +168,44 @@ function scheduleSave() {
 }
 
 /**
- * Opens a new note in the editor.
+ * Mounts the editor for the given note and wires up autosave.
+ *
+ * @param {object} note
+ * @param {boolean} isNew Whether the note was just created.
  */
-async function showEditor() {
+function mountEditor(note, isNew) {
+  activeNote = note;
+  isNewNote = isNew;
+
+  setChrome("editor");
+  if (!isNew) headerTitle.textContent = "EDIT NOTE";
+
+  const editor = renderNoteEditor(note);
+  showScreen(editor);
+
+  editor.querySelectorAll("input, textarea").forEach((input) => {
+    input.addEventListener("input", scheduleSave);
+  });
+}
+
+/**
+ * Opens the editor for a new note or a pre-filled existing note.
+ *
+ * @param {object | null} [note] Existing note to edit; omit to create one.
+ */
+async function showEditor(note = null) {
   if (isOpeningEditor || activeNote) return;
+
+  if (note) {
+    mountEditor(note, false);
+    return;
+  }
+
   isOpeningEditor = true;
 
   try {
-    const note = await createNote();
-
-    activeNote = note;
-    isNewNote = true;
-
-    setChrome("editor");
-
-    const editor = renderNoteEditor(note);
-    showScreen(editor);
-
-    editor.querySelectorAll("input, textarea").forEach((input) => {
-      input.addEventListener("input", scheduleSave);
-    });
+    const created = await createNote();
+    mountEditor(created, true);
   } catch (error) {
     console.error("Unable to create the note:", error);
   } finally {
@@ -198,8 +214,8 @@ async function showEditor() {
 }
 
 /**
- * Flushes pending changes and returns to the home screen. A new note left
- * empty is discarded instead of appearing in the list.
+ * Flushes pending changes and leaves the editor. A new note left empty is
+ * discarded. New notes return home; edited notes return to their visualization.
  */
 async function closeEditor() {
   if (isClosingEditor) return;
@@ -209,6 +225,7 @@ async function closeEditor() {
 
   try {
     const note = activeNote;
+    const editingExistingNote = Boolean(note) && !isNewNote;
     const draft = readDraft();
     const isEmpty =
       draft &&
@@ -223,7 +240,12 @@ async function closeEditor() {
       await persistActiveNote();
     }
 
-    await showHome();
+    if (editingExistingNote && note) {
+      await openNote(note.id);
+    } else {
+      await showHome();
+    }
+
     activeNote = null;
     isNewNote = false;
   } catch (error) {
@@ -237,19 +259,21 @@ async function closeEditor() {
  * Opens the read-only visualization screen for a note.
  *
  * @param {string} id
- * @param {number} position Note number shown in the header.
  */
-async function showNote(id, position) {
+async function openNote(id) {
   try {
-    const note = await getNote(id);
+    const notes = await getNotes();
+    const index = notes.findIndex((note) => note.id === id);
 
-    if (!note || note.deleted) {
+    if (index === -1) {
       await showHome();
       return;
     }
 
+    const note = notes[index];
+    const position = notes.length - index;
+
     viewingNote = note;
-    viewingPosition = position;
 
     setChrome("view", position);
     showScreen(renderNoteVisualization(note, position));
@@ -267,12 +291,7 @@ async function toggleViewedNotePin() {
 
   try {
     const updated = await setPinned(note.id, !note.pinned);
-    if (!updated) return;
-
-    viewingNote = updated;
-
-    setChrome("view", viewingPosition);
-    showScreen(renderNoteVisualization(updated, viewingPosition));
+    if (updated) await openNote(updated.id);
   } catch (error) {
     console.error("Unable to update the pin:", error);
   }
@@ -347,9 +366,8 @@ async function shareViewedNote() {
  */
 function openNoteFromCard(card) {
   const id = card.dataset.noteId;
-  const position = Number(card.dataset.notePosition);
 
-  if (id) showNote(id, position);
+  if (id) openNote(id);
 }
 
 backButton.addEventListener("click", () => {
@@ -367,6 +385,10 @@ newNoteButton.addEventListener("click", () => {
 
 deleteNoteButton.addEventListener("click", () => {
   deleteViewedNote();
+});
+
+editNoteButton.addEventListener("click", () => {
+  if (viewingNote) showEditor(viewingNote);
 });
 
 shareNoteButton.addEventListener("click", () => {
