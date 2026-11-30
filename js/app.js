@@ -3,10 +3,17 @@ import {
   buildNoteContent,
   createNote,
   deleteNote,
+  getNote,
   getNotes,
+  setPinned,
   updateNote,
 } from "./notesService.js";
-import { renderEmptyState, renderNoteEditor, renderNotesList } from "./ui.js";
+import {
+  renderEmptyState,
+  renderNoteEditor,
+  renderNotesList,
+  renderNoteVisualization,
+} from "./ui.js";
 
 const SAVE_DELAY = 500;
 
@@ -15,13 +22,19 @@ const headerTitle = document.getElementById("app-header-title");
 const backButton = document.querySelector("[data-action='back']");
 const newNoteButton = document.querySelector("[data-action='new-note']");
 const saveNoteButton = document.querySelector("[data-action='save-note']");
+const noteActions = document.querySelector("[data-note-actions]");
+const deleteNoteButton = document.querySelector("[data-action='delete-note']");
 
+let currentMode = "home";
 let activeNote = null;
+let viewingNote = null;
+let viewingPosition = 0;
 let isNewNote = false;
 let saveTimer = null;
 let saveChain = Promise.resolve();
 let isOpeningEditor = false;
 let isClosingEditor = false;
+let isDeletingNote = false;
 
 /**
  * Replaces the current screen with the given element.
@@ -34,15 +47,25 @@ function showScreen(screen) {
 }
 
 /**
- * Switches the app chrome between the home shell and the editor shell.
+ * Switches the app chrome between the home, editor and visualization shells.
  *
- * @param {boolean} isEditor
+ * @param {"home" | "editor" | "view"} mode
+ * @param {number} [notePosition] Note number shown while viewing a note.
  */
-function setEditorChrome(isEditor) {
-  headerTitle.textContent = isEditor ? "NEW NOTE" : "A Simple Note App";
-  backButton.hidden = !isEditor;
-  newNoteButton.hidden = isEditor;
-  saveNoteButton.hidden = !isEditor;
+function setChrome(mode, notePosition = 0) {
+  currentMode = mode;
+
+  headerTitle.textContent =
+    mode === "editor"
+      ? "NEW NOTE"
+      : mode === "view"
+        ? `NOTE /${String(notePosition).padStart(2, "0")}`
+        : "A Simple Note App";
+
+  backButton.hidden = mode === "home";
+  newNoteButton.hidden = mode !== "home";
+  saveNoteButton.hidden = mode !== "editor";
+  noteActions.hidden = mode !== "view";
 }
 
 /**
@@ -51,7 +74,9 @@ function setEditorChrome(isEditor) {
 async function showHome() {
   const notes = await getNotes();
 
-  setEditorChrome(false);
+  viewingNote = null;
+  viewingPosition = 0;
+  setChrome("home");
   showScreen(notes.length === 0 ? renderEmptyState() : renderNotesList(notes));
 }
 
@@ -154,7 +179,7 @@ async function showEditor() {
     activeNote = note;
     isNewNote = true;
 
-    setEditorChrome(true);
+    setChrome("editor");
 
     const editor = renderNoteEditor(note);
     showScreen(editor);
@@ -205,8 +230,85 @@ async function closeEditor() {
   }
 }
 
+/**
+ * Opens the read-only visualization screen for a note.
+ *
+ * @param {string} id
+ * @param {number} position Note number shown in the header.
+ */
+async function showNote(id, position) {
+  try {
+    const note = await getNote(id);
+
+    if (!note || note.deleted) {
+      await showHome();
+      return;
+    }
+
+    viewingNote = note;
+    viewingPosition = position;
+
+    setChrome("view", position);
+    showScreen(renderNoteVisualization(note, position));
+  } catch (error) {
+    console.error("Unable to open the note:", error);
+  }
+}
+
+/**
+ * Toggles the pinned state of the note currently being viewed.
+ */
+async function toggleViewedNotePin() {
+  const note = viewingNote;
+  if (!note) return;
+
+  try {
+    const updated = await setPinned(note.id, !note.pinned);
+    if (!updated) return;
+
+    viewingNote = updated;
+
+    setChrome("view", viewingPosition);
+    showScreen(renderNoteVisualization(updated, viewingPosition));
+  } catch (error) {
+    console.error("Unable to update the pin:", error);
+  }
+}
+
+/**
+ * Soft-deletes the note currently being viewed and returns home.
+ */
+async function deleteViewedNote() {
+  const note = viewingNote;
+  if (!note || isDeletingNote) return;
+
+  isDeletingNote = true;
+
+  try {
+    await deleteNote(note.id);
+    await showHome();
+  } catch (error) {
+    console.error("Unable to delete the note:", error);
+  } finally {
+    isDeletingNote = false;
+  }
+}
+
+/**
+ * Opens the visualization for a card activated by click, Enter or Space.
+ *
+ * @param {HTMLElement} card
+ */
+function openNoteFromCard(card) {
+  const id = card.dataset.noteId;
+  const position = Number(card.dataset.notePosition);
+
+  if (id) showNote(id, position);
+}
+
 backButton.addEventListener("click", () => {
-  closeEditor();
+  if (currentMode === "editor") closeEditor();
+  else if (currentMode === "view") showHome();
 });
 
 saveNoteButton.addEventListener("click", () => {
@@ -215,6 +317,31 @@ saveNoteButton.addEventListener("click", () => {
 
 newNoteButton.addEventListener("click", () => {
   showEditor();
+});
+
+deleteNoteButton.addEventListener("click", () => {
+  deleteViewedNote();
+});
+
+screenRoot.addEventListener("click", (event) => {
+  const pinButton = event.target.closest("[data-action='toggle-pin']");
+  if (pinButton) {
+    toggleViewedNotePin();
+    return;
+  }
+
+  const card = event.target.closest(".note-card");
+  if (card) openNoteFromCard(card);
+});
+
+screenRoot.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter" && event.key !== " ") return;
+
+  const card = event.target.closest(".note-card");
+  if (!card) return;
+
+  event.preventDefault();
+  openNoteFromCard(card);
 });
 
 // Flush pending edits when the app goes to the background or is unloaded.

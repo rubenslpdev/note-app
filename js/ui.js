@@ -10,6 +10,7 @@ import { parseNoteContent, parseNoteContentParts } from "./notesService.js";
 const EMPTY_STATE_HERO = "assets/imgs/empty_space-hero.svg";
 const SEARCH_ICON = "assets/icons/search.svg";
 const PIN_ICON = "assets/icons/pin.svg";
+const UNPIN_ICON = "assets/icons/unpin.svg";
 
 /**
  * Renders the empty state shown when there are no saved notes.
@@ -58,6 +59,18 @@ function formatNoteCardDate(timestamp) {
 }
 
 /**
+ * Counts words in a plain text string.
+ *
+ * @param {string} text
+ * @returns {number}
+ */
+function countWords(text) {
+  const trimmed = text.trim();
+
+  return trimmed ? trimmed.split(/\s+/).length : 0;
+}
+
+/**
  * Renders a single note card.
  *
  * @param {object} note
@@ -68,6 +81,14 @@ function renderNoteCard(note, position) {
   const { title, preview } = parseNoteContent(note.content);
   const item = document.createElement("li");
   item.className = "note-card";
+  item.dataset.noteId = note.id;
+  item.dataset.notePosition = String(position);
+  item.tabIndex = 0;
+  item.setAttribute("role", "button");
+  item.setAttribute(
+    "aria-label",
+    `Open note ${position}: ${title || "Untitled note"}`
+  );
 
   const index = document.createElement("span");
   index.className = "note-card__index";
@@ -227,14 +248,86 @@ export function renderNoteEditor(note) {
   tagInput.value = typeof note.tag === "string" ? note.tag : "";
 
   const updateWordCount = () => {
-    const text = `${titleInput.value} ${bodyInput.value}`.trim();
-    const count = text ? text.split(/\s+/).length : 0;
+    const count = countWords(`${titleInput.value} ${bodyInput.value}`);
+
     words.textContent = `${count} ${count === 1 ? "WORD" : "WORDS"}`;
   };
 
   titleInput.addEventListener("input", updateWordCount);
   bodyInput.addEventListener("input", updateWordCount);
   updateWordCount();
+
+  return screen;
+}
+
+/**
+ * Renders the read-only note visualization screen.
+ *
+ * User text is always inserted with `textContent`. Blank lines split the body
+ * into paragraphs, while single line breaks are preserved by CSS.
+ *
+ * @param {object} note
+ * @param {number} position Note number shown in the header (e.g. 3 -> "03").
+ * @returns {HTMLElement}
+ */
+export function renderNoteVisualization(note, position) {
+  const screen = document.createElement("section");
+  screen.className = "screen note-view";
+
+  const timestamp =
+    Number(note.createdAt) || Number(note.updatedAt) || Date.now();
+  const { title, body } = parseNoteContentParts(note.content);
+  const tag = typeof note.tag === "string" ? note.tag.trim() : "";
+  const wordCount = countWords(`${title} ${body}`);
+  const pinned = Boolean(note.pinned);
+
+  screen.innerHTML = `
+    <div class="note-view__meta">
+      <time class="note-view__date" datetime="${new Date(
+        timestamp
+      ).toISOString()}">${formatNoteCardDate(timestamp)}</time>
+      <button
+        class="icon-button note-view__pin"
+        type="button"
+        data-action="toggle-pin"
+        aria-label="${pinned ? "Unpin note" : "Pin note"}"
+        aria-pressed="${pinned}"
+      >
+        <img src="${pinned ? UNPIN_ICON : PIN_ICON}" alt="" width="18" height="18">
+      </button>
+    </div>
+
+    <h1 class="note-view__title display"></h1>
+    <p class="note-view__tag eyebrow"${tag ? "" : " hidden"}></p>
+    <div class="rule note-view__rule" aria-hidden="true"></div>
+    <div class="note-view__body"></div>
+
+    <div class="note-view__footer">
+      <span class="note-view__status">Saved to your journal</span>
+      <span class="note-view__words">${wordCount} ${
+    wordCount === 1 ? "WORD" : "WORDS"
+  }</span>
+    </div>
+  `;
+
+  screen.querySelector(".note-view__title").textContent =
+    title || "Untitled note";
+
+  if (tag) screen.querySelector(".note-view__tag").textContent = tag;
+
+  const bodyElement = screen.querySelector(".note-view__body");
+
+  if (body) {
+    body.split(/\n{2,}/).forEach((paragraph) => {
+      const text = paragraph.replace(/^\n+|\n+$/g, "");
+      if (!text) return;
+
+      const element = document.createElement("p");
+      element.className = "note-view__paragraph";
+      element.textContent = text;
+      bodyElement.append(element);
+    });
+  }
 
   return screen;
 }

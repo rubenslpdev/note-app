@@ -303,6 +303,7 @@ button {
 
 .action-bar__delete {
   display: flex;
+  flex: 0 0 40%;
   align-items: center;
   gap: 13px;
   height: 100%;
@@ -310,6 +311,12 @@ button {
   padding-right: 20px;
   padding-left: calc(31px + var(--safe-left));
   color: #ffffff;
+}
+
+.action-bar__delete img {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
 }
 
 .action-bar__delete .action-bar__label {
@@ -331,6 +338,12 @@ button {
   padding-left: 43px;
   background-color: var(--color-foreground);
   color: var(--color-on-dark);
+}
+
+.action-bar__edit img {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
 }
 
 .action-bar:focus-visible,
@@ -577,6 +590,7 @@ button {
   display: grid;
   grid-template-columns: 67px 1fr;
   padding: 14px 0 6px;
+  cursor: pointer;
 }
 
 .note-card + .note-card {
@@ -760,6 +774,94 @@ button {
   gap: 16px;
   margin-top: auto;
   padding: 18px 0 24px;
+  border-top: var(--hairline) solid var(--color-divider);
+  color: var(--color-meta);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+/* ==========================================================================
+   Note visualization
+   ========================================================================== */
+
+.note-view {
+  padding: 0 var(--page-padding);
+}
+
+.note-view__meta {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 26px;
+}
+
+.note-view__date {
+  color: var(--color-meta);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.note-view__pin {
+  width: 18px;
+  height: 18px;
+  margin-top: -2px;
+}
+
+.note-view__pin img {
+  width: 18px;
+  height: 18px;
+}
+
+.note-view__title {
+  max-width: 280px;
+  margin: 34px 0 0;
+  overflow-wrap: break-word;
+  font-size: 54px;
+  line-height: 1.05;
+}
+
+.note-view__tag {
+  margin: 24px 0 0;
+  overflow-wrap: break-word;
+  color: var(--color-secondary);
+  letter-spacing: 0.02em;
+}
+
+.note-view__rule {
+  margin-top: 20px;
+}
+
+.note-view__body {
+  margin-top: 24px;
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 26px;
+}
+
+.note-view__paragraph {
+  margin: 0 0 26px;
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
+}
+
+.note-view__paragraph:last-child {
+  margin-bottom: 0;
+}
+
+.note-view__footer {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: auto;
+  padding: 18px 0 52px;
   border-top: var(--hairline) solid var(--color-divider);
   color: var(--color-meta);
   font-family: var(--font-mono);
